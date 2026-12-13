@@ -8,8 +8,9 @@ const byId=id=>ATLAS.find(x=>x.id===id),detail=$('#detail'),zoom=$('#zoom'),intr
 let favorites=new Set()
 try{favorites=new Set(JSON.parse(localStorage.getItem('frame-atlas:saved')||'[]').filter(byId))}catch{}
 let category='',onlyFav=false,selected=null,frame=0,mode=0,timer,cover=0,visited=false
-const highlights=['201','204','108','209','214','103']
-const sorted=['214','102','204','201','108','211','106','213','205','101','212','104','209','110','202','105','113','207','107','208','111','203','109','206','112','210','103'].map(byId)
+const highlights=['216','218','219','215','217','201','204','108','209','214','103']
+const preferred=['215','219','218','217','216','214','102','204','201','108','211','106','213','205','101','212','104','209','110','202','105','113','207','107','208','111','203','109','206','112','210','103'].map(byId).filter(Boolean)
+const sorted=[...new Set([...preferred,...ATLAS])]
 const num=i=>String(i).padStart(2,'0')
 function notify(s){let t=$('#toast');clearTimeout(timer);(document.querySelector('dialog[open]')||document.body).appendChild(t);t.textContent=s;t.hidden=false;timer=setTimeout(()=>t.hidden=true,2000)}
 async function copy(value,msg='已复制提示词'){
@@ -32,12 +33,12 @@ function toggle(id){
  render()
  if(detail.open){const b=detail.querySelector('[data-fav]');b.outerHTML=heart(byId(id),true);detail.querySelector('[data-fav]').focus({preventScroll:true})}
 }
-const categories=['',...new Set(ATLAS.map(x=>x.category))]
+const categories=['','本次新增',...new Set(ATLAS.map(x=>x.category))]
 $('#cats').innerHTML=categories.map(c=>'<button data-cat="'+esc(c)+'">'+(c||'全部')+'</button>').join('')
 function results(){
  let terms=query.value.trim().toLowerCase().split(/\s+/)
  return (vol.value?ATLAS:sorted).filter(a=>{
- if(onlyFav&&!favorites.has(a.id)||category&&a.category!==category||vol.value&&a.id[0]!==vol.value)return false
+ if(onlyFav&&!favorites.has(a.id)||category&&(category==='本次新增'?!a.recent:a.category!==category)||vol.value&&a.id[0]!==vol.value)return false
  let hay=[a.name,a.category,a.en,...a.keys,a.caption,a.note,a.style,...a.scenes,...a.colors].join(' ').toLowerCase()
  return terms.every(t=>hay.includes(t))
  })
@@ -48,7 +49,7 @@ function render(){
  $('#shelf').textContent=onlyFav?'我的收藏':query.value.trim()?'搜索结果':category||'全部画风'
  $('#count').textContent=list.length
  all('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===category))
- $('#grid').innerHTML=list.map(a=>'<article class="card"><a href="#style-'+a.id+'" data-id="'+a.id+'"><div class="art"><img loading="lazy" width="'+a.images[0].w+'" height="'+a.images[0].h+'" src="'+a.images[0].thumb+'" alt="'+esc(a.caption||a.name)+'"><span class="badge">VOL. 0'+a.id[0]+'　/　'+a.id.slice(1)+(a.images.length>1?' · 双图':'')+'</span></div><h3>'+esc(a.name)+'</h3><div class="meta"><span>'+esc(a.keys.slice(0,3).join(' · '))+'</span><div class="swatches">'+a.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</div></div></a>'+heart(a)+'</article>').join('')
+ $('#grid').innerHTML=list.map(a=>'<article class="card"><a href="#style-'+a.id+'" data-id="'+a.id+'"><div class="art"><img loading="lazy" width="'+a.images[0].w+'" height="'+a.images[0].h+'" src="'+a.images[0].thumb+'" alt="'+esc(a.caption||a.name)+'"><span class="badge">VOL. 0'+a.id[0]+'　/　'+a.id.slice(1)+(a.recent?' · 新增':'')+(a.images.length>1?' · 双图':'')+'</span></div><h3>'+esc(a.name)+'</h3><div class="meta"><span>'+esc(a.keys.slice(0,3).join(' · '))+'</span><div class="swatches">'+a.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</div></div></a>'+heart(a)+'</article>').join('')
  $('#empty').hidden=!!list.length
  $('#empty').innerHTML=(onlyFav&&!favorites.size?'点画面右上角的爱心，收藏喜欢的画风。':'没有找到匹配的画风，试试「剪纸」或「水粉」。')+'<button id="reset">浏览全部画风</button>'
  $('#reset').onclick=()=>reset(false)
